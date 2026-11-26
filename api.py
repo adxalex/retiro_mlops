@@ -130,6 +130,25 @@ def create_app(repo=None, agent=None):
     app.state.repo = repo
     app.state.agent = agent
 
+    def comprobar_repositorio():
+        """Comprueba que el repositorio está disponible."""
+
+        from fastapi import HTTPException
+
+        try:
+            if not repo.ping():
+                raise HTTPException(
+                    status_code=503,
+                    detail="Repositorio no disponible",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Repositorio no disponible",
+            )
+
     @app.get("/health")
     def health():
         """Comprueba el estado de la API y del repositorio."""
@@ -148,6 +167,8 @@ def create_app(repo=None, agent=None):
     @app.post("/ask", response_model=AskResponse)
     async def ask(request: AskRequest):
         """Procesa una pregunta con timeout y reserva por hilo."""
+
+        comprobar_repositorio()
 
         thread_id = request.thread_id or uuid.uuid4().hex
 
@@ -294,6 +315,7 @@ def create_app(repo=None, agent=None):
     @app.post("/approve", response_model=AskResponse)
     def approve(request: ApproveRequest):
         """Aprueba o rechaza un plan pendiente."""
+        comprobar_repositorio()
 
         from fastapi import HTTPException
 
@@ -374,6 +396,8 @@ def create_app(repo=None, agent=None):
         ),
     ):
         """Devuelve el historial de mensajes de un hilo."""
+
+        comprobar_repositorio()
 
         from fastapi import HTTPException
 
