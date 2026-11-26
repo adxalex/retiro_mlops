@@ -1,7 +1,14 @@
-
 from fastapi.testclient import TestClient
 
 from api import create_app
+
+from fastapi import Query
+
+from unittest.mock import Mock
+
+import config
+import pytest
+
 
 
 def test_health_repositorio_sano(api_client):
@@ -43,11 +50,6 @@ def test_redoc_no_existe(api_client):
     response = api_client.get("/redoc")
 
     assert response.status_code == 404
-
-
-
-from fastapi import Query
-from fastapi.testclient import TestClient
 
 
 def test_error_422_en_espanol_sin_mostrar_valores(api_client):
@@ -105,16 +107,6 @@ def test_error_500_generico(api_client):
         "detail": "Error interno del servidor"
     }
     assert "Este detalle no debe mostrarse" not in response.text
-
-
-
-from unittest.mock import Mock
-
-import config
-import pytest
-from fastapi.testclient import TestClient
-
-from api import create_app
 
 
 @pytest.mark.parametrize(
@@ -184,14 +176,6 @@ def test_repositorio_roto_devuelve_503_sin_llamar_agente(
 
 
 def test_rutas_expuestas_coinciden_con_rf1(api_client):
-    rutas_esperadas = {
-        ("GET", "/health"),
-        ("GET", "/docs"),
-        ("POST", "/ask"),
-        ("POST", "/approve"),
-        ("GET", "/threads/{thread_id}/messages"),
-    }
-
     rutas_reales = {
         (metodo.upper(), ruta)
         for ruta, configuracion in api_client.app.openapi()["paths"].items()
