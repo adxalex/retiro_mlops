@@ -164,7 +164,20 @@ def create_app(repo=None, agent=None):
             "db": db_status,
         }
 
-    @app.post("/ask", response_model=AskResponse)
+    @app.post(
+        "/ask",
+        response_model=AskResponse,
+        openapi_extra={
+            "parameters": [
+                {
+                    "name": "api_key",
+                    "in": "query",
+                    "required": True,
+                    "schema": {"type": "string"},
+                }
+            ]
+        },
+    )
     async def ask(request: AskRequest):
         """Procesa una pregunta con timeout y reserva por hilo."""
 
@@ -312,7 +325,19 @@ def create_app(repo=None, agent=None):
         }
 
     
-    @app.post("/approve", response_model=AskResponse)
+    @app.post(
+        "/approve",
+        openapi_extra={
+            "parameters": [
+                {
+                    "name": "api_key",
+                    "in": "query",
+                    "required": True,
+                    "schema": {"type": "string"},
+                }
+            ]
+        },
+    )
     def approve(request: ApproveRequest):
         """Aprueba o rechaza un plan pendiente."""
         comprobar_repositorio()
@@ -387,6 +412,16 @@ def create_app(repo=None, agent=None):
     @app.get(
         "/threads/{thread_id}/messages",
         response_model=list[MessageResponse],
+        openapi_extra={
+            "parameters": [
+                {
+                    "name": "api_key",
+                    "in": "query",
+                    "required": True,
+                    "schema": {"type": "string"},
+                }
+            ]
+        },
     )
     def get_thread_messages(
         thread_id: str = Path(
