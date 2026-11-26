@@ -374,3 +374,62 @@ def test_peticion_404_con_clave_valida_consume_limite(
 
     assert primera.status_code == 404
     assert segunda.status_code == 429
+
+
+
+def test_peticion_409_con_clave_valida_consume_limite(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-409")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 2)
+
+    # Simulamos que el agente devuelve un plan pendiente.
+    fake_agent.procesar_turno = lambda texto, thread_id, imagen=None: {
+        "thread_id": thread_id,
+        "respuesta": "Respuesta pendiente",
+        "plan": [{"paso": "Visitar el Retiro"}],
+        "pendiente_aprobacion": True,
+        "done": False,
+        "traza": [],
+        "error": None,
+    }
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        # Primera petición: crea un plan pendiente.
+        primera = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Quiero visitar el Retiro",
+                "thread_id": "hilo-409",
+                "auto_aprobar": False,
+            },
+        )
+
+        # Segunda petición: el mismo hilo tiene un plan pendiente.
+        segunda = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Otra pregunta",
+                "thread_id": "hilo-409",
+            },
+        )
+
+        # Tercera petición: ya se ha consumido el límite de dos.
+        tercera = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Una tercera pregunta",
+                "thread_id": "otro-hilo",
+            },
+        )
+
+    assert primera.status_code == 200
+    assert segunda.status_code == 409
+    assert tercera.status_code == 429
