@@ -105,3 +105,78 @@ def test_error_500_generico(api_client):
         "detail": "Error interno del servidor"
     }
     assert "Este detalle no debe mostrarse" not in response.text
+
+
+
+from unittest.mock import Mock
+
+import config
+import pytest
+from fastapi.testclient import TestClient
+
+from api import create_app
+
+
+@pytest.mark.parametrize(
+    "endpoint, method",
+    [
+        ("/ask", "post"),
+        ("/approve", "post"),
+        ("/threads/hilo-roto/messages", "get"),
+    ],
+)
+def test_repositorio_roto_devuelve_503_sin_llamar_agente(
+    endpoint,
+    method,
+    monkeypatch,
+    in_memory_repo_roto,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-repo-roto")
+
+    fake_agent.procesar_turno = Mock(
+        wraps=fake_agent.procesar_turno
+    )
+    fake_agent.aprobar_plan = Mock(
+        wraps=fake_agent.aprobar_plan
+    )
+
+    app = create_app(
+        repo=in_memory_repo_roto,
+        agent=fake_agent,
+    )
+
+    # Simulamos un plan pendiente para que /approve pueda procesarlo.
+    app.state.pending_threads["hilo-roto"] = {
+        "question": "Pregunta original",
+        "answer": "Respuesta original",
+        "plan": [{"paso": "Visitar el Retiro"}],
+    }
+
+    params = {"api_key": "clave-repo-roto"}
+
+    if endpoint == "/ask":
+        response = TestClient(app).post(
+            endpoint,
+            params=params,
+            json={"pregunta": "¿Qué puedo visitar?"},
+        )
+    elif endpoint == "/approve":
+        response = TestClient(app).post(
+            endpoint,
+            params=params,
+            json={
+                "thread_id": "hilo-roto",
+                "aprobado": True,
+                "comentario": "",
+            },
+        )
+    else:
+        response = TestClient(app).get(
+            endpoint,
+            params=params,
+        )
+
+    assert response.status_code == 503
+    fake_agent.procesar_turno.assert_not_called()
+    fake_agent.aprobar_plan.assert_not_called()
