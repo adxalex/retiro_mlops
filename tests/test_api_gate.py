@@ -349,3 +349,28 @@ def test_orden_seguridad_503_401_429_422_incluso_json_roto(
 
         assert primera.status_code == 422
         assert segunda.status_code == 429
+
+
+def test_peticion_404_con_clave_valida_consume_limite(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-404")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 1)
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        primera = client.get(
+            "/threads/hilo-inexistente/messages",
+            params={"api_key": "clave-404"},
+        )
+
+        segunda = client.get(
+            "/ask",
+            params={"api_key": "clave-404"},
+        )
+
+    assert primera.status_code == 404
+    assert segunda.status_code == 429
