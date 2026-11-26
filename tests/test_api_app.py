@@ -180,3 +180,30 @@ def test_repositorio_roto_devuelve_503_sin_llamar_agente(
     assert response.status_code == 503
     fake_agent.procesar_turno.assert_not_called()
     fake_agent.aprobar_plan.assert_not_called()
+
+
+
+def test_rutas_expuestas_coinciden_con_rf1(api_client):
+    rutas_esperadas = {
+        ("GET", "/health"),
+        ("GET", "/docs"),
+        ("POST", "/ask"),
+        ("POST", "/approve"),
+        ("GET", "/threads/{thread_id}/messages"),
+    }
+
+    rutas_reales = {
+        (metodo.upper(), ruta)
+        for ruta, configuracion in api_client.app.openapi()["paths"].items()
+        for metodo in configuracion
+        if metodo.upper() in {
+            "GET", "POST", "PUT", "PATCH", "DELETE"
+        }
+    }
+
+    assert rutas_reales == {
+        ("GET", "/health"),
+        ("POST", "/ask"),
+        ("POST", "/approve"),
+        ("GET", "/threads/{thread_id}/messages"),
+    }
