@@ -433,3 +433,32 @@ def test_peticion_409_con_clave_valida_consume_limite(
     assert primera.status_code == 200
     assert segunda.status_code == 409
     assert tercera.status_code == 429
+
+
+
+@pytest.mark.parametrize(
+    "ruta, metodo",
+    [
+        ("/ask", "post"),
+        ("/approve", "post"),
+        ("/threads/{thread_id}/messages", "get"),
+    ],
+)
+def test_openapi_declara_api_key_en_rutas_protegidas(
+    api_client,
+    ruta,
+    metodo,
+):
+    openapi = api_client.get("/openapi.json").json()
+
+    parametros = openapi["paths"][ruta][metodo].get(
+        "parameters",
+        [],
+    )
+
+    assert any(
+        parametro["name"] == "api_key"
+        and parametro["in"] == "query"
+        and parametro["required"] is True
+        for parametro in parametros
+    )
