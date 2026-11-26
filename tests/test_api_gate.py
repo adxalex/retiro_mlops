@@ -289,3 +289,63 @@ def test_cors_solo_origenes_listados(
         )
 
         assert response_protegida.status_code != 429
+
+
+
+def test_orden_seguridad_503_401_429_422_incluso_json_roto(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-orden")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 1)
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        # 1. Sin API_KEY configurada: 503, incluso con JSON roto.
+        monkeypatch.setattr(config, "API_KEY", None)
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_sin_config:
+            response_503 = client_sin_config.post(
+                "/ask",
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert response_503.status_code == 503
+
+        # 2. API_KEY configurada, pero no enviada: 401.
+        monkeypatch.setattr(config, "API_KEY", "clave-orden")
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_sin_clave:
+            response_401 = client_sin_clave.post(
+                "/ask",
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert response_401.status_code == 401
+
+        # 3. API_KEY correcta: la primera petición consume el límite.
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_limite:
+            primera = client_limite.post(
+                "/ask",
+                params={"api_key": "clave-orden"},
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+            segunda = client_limite.post(
+                "/ask",
+                params={"api_key": "clave-orden"},
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert primera.status_code == 422
+        assert segunda.status_code == 429
