@@ -318,12 +318,15 @@ def create_app(repo=None, agent=None):
                     "error": None,
                 }
 
-            # Si no se autoaprueba, conservamos los datos del turno pendiente.
-            app.state.pending_threads[thread_id] = {
-                "question": request.pregunta,
-                "answer": respuesta,
-                "plan": plan,
-            }
+            # Si no hay aprobación pendiente, guardamos el turno directamente.
+            await ejecutar_en_hilo(
+                repo.save,
+                thread_id=thread_id,
+                question=request.pregunta,
+                answer=respuesta,
+                decision=None,
+                comment=None,
+            )
 
             return {
                 "respuesta": respuesta,
