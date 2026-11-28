@@ -11,6 +11,7 @@ COPY data/ data/
 COPY scripts/ scripts/
 COPY api.py .
 COPY security.py .
+COPY schemas.py .
 
 ENV PORT=8000
 EXPOSE 8000
