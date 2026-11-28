@@ -488,3 +488,5 @@ def create_app(repo=None, agent=None):
         return mensajes
 
     return app
+
+app=create_app()
