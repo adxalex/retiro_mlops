@@ -7,7 +7,7 @@ load_dotenv()
 
 # --- Rutas ---
 DATA_DIR = "data"
-CHROMA_DIR = "chroma"
+CHROMA_DIR = os.getenv("CHROMA_DIR", "chroma")
 COLLECTION_NAME = "retiro_madrid"
 PROYECT_DIR=Path(__file__).resolve().parent
 FALLBACK_JSON=PROYECT_DIR/'src'/'tools'/'fallback'/'aemet.json'
@@ -107,9 +107,16 @@ MENSAJE_ABSTENCION = (
 )
 
 # --- Índice preconstruido ---
-INDEX_URL = "https://github.com/adxalex/retiro_rag/releases/download/index-v1/chroma_retiro_madrid.zip"
-# SHA-256 esperado de chroma_retiro_madrid.zip.
-INDEX_SHA256 = "176c11459f4d681da77b92b5b62daabefb85c628d612d19da099755f2143a882"
+# --- Índice preconstruido ---
+INDEX_URL = os.getenv(
+    "INDEX_URL",
+    "https://github.com/adxalex/retiro_mlops/releases/download/v1.0/chroma.zip"
+)
+
+INDEX_SHA256 = os.getenv(
+    "INDEX_SHA256",
+    "66a9e585f4ced91453ad52da8895fcc8b3d498c5f678c86d06569db8c4ca19d5"
+)
 
 # Límites de ejecución del agente
 MAX_ITER = 6
