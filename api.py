@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import uuid
+from http import HTTPStatus
 
 from fastapi import FastAPI, Request, Path
 from fastapi.exceptions import RequestValidationError
@@ -76,10 +77,23 @@ def create_app(repo=None, agent=None):
             405: "Método no permitido",
         }
 
-        mensaje = mensajes.get(
-            exc.status_code,
-            "Error en la solicitud",
-        )
+        # Sin detalle propio, Starlette pone el nombre del código en inglés.
+        try:
+            detalle_por_defecto = HTTPStatus(exc.status_code).phrase
+        except ValueError:
+            detalle_por_defecto = None
+
+        if (
+            isinstance(exc.detail, str)
+            and exc.detail
+            and exc.detail != detalle_por_defecto
+        ):
+            mensaje = exc.detail
+        else:
+            mensaje = mensajes.get(
+                exc.status_code,
+                "Error en la solicitud",
+            )
 
         return JSONResponse(
             status_code=exc.status_code,

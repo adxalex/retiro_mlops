@@ -389,7 +389,7 @@ def test_peticion_409_con_clave_valida_consume_limite(
     fake_agent.procesar_turno = lambda texto, thread_id, imagen=None: {
         "thread_id": thread_id,
         "respuesta": "Respuesta pendiente",
-        "plan": [{"paso": "Visitar el Retiro"}],
+        "plan": ["Visitar el Retiro"],
         "pendiente_aprobacion": True,
         "done": False,
         "traza": [],

@@ -16,7 +16,7 @@ def crear_plan_pendiente(
             "thread_id": thread_id,
             "respuesta": respuesta,
             "plan": [
-                {"paso": 1, "accion": "Visitar el Palacio de Cristal"}
+                "Visitar el Palacio de Cristal"
             ],
             "pendiente_aprobacion": True,
             "done": False,
@@ -54,7 +54,7 @@ def test_approve_aprobar_plan_devuelve_done_true(
             "thread_id": thread_id,
             "respuesta": "Tu plan ha sido aprobado.",
             "plan": [
-                {"paso": 1, "accion": "Visitar el Palacio de Cristal"}
+                "Visitar el Palacio de Cristal"
             ],
             "pendiente_aprobacion": False,
             "done": True,
