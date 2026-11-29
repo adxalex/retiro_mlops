@@ -37,7 +37,7 @@ La spec 006 es el contrato: rutas, campos, códigos de error y mensajes. Si ese 
 - RF-7 [Núcleo]: CUANDO `GET /health` responde, EL FRONT muestra el estado de la base de datos del servicio (`ok` o `error`).
 - RF-8 [Extra]: SI `GET /health` indica `"db": "error"`, ENTONCES EL FRONT avisa de que la base de datos del servicio no responde y de que el historial puede no estar disponible.
 - RF-9 [Núcleo]: EL FRONT permite usar el chat aunque `GET /health` indique `"db": "error"` o no responda.
-- RF-39 [Núcleo]: SI `GET /health` no responde en 30 segundos o no se puede establecer la conexión, ENTONCES EL FRONT muestra el mensaje "El servicio está arrancando o no responde".
+- RF-39 [Núcleo]: SI `GET /health` no responde en 30 segundos, no se puede establecer la conexión o responde con un código de error, ENTONCES EL FRONT muestra el mensaje "El servicio está arrancando o no responde".
 - RF-40 [Núcleo]: JUNTO a ese mensaje, EL FRONT muestra un botón Reintentar.
 - RF-41 [Núcleo]: CUANDO la persona pulsa Reintentar, EL FRONT vuelve a consultar `GET /health`.
 
@@ -82,13 +82,13 @@ La spec 006 es el contrato: rutas, campos, códigos de error y mensajes. Si ese 
 - RF-36 [Núcleo]: SI el servicio responde con un error HTTP sin `detail`, ENTONCES EL FRONT muestra un mensaje genérico en español con el código de estado.
 - RF-37 [Núcleo]: SI una petición distinta de `GET /health` no obtiene respuesta dentro del tiempo de espera configurado o no se puede establecer la conexión, ENTONCES EL FRONT muestra el mensaje "No se pudo contactar con el servicio".
 - RF-38 [Extra]: SI `POST /ask` o `POST /approve` responde 504 o agota el tiempo de espera del front, ENTONCES EL FRONT, además del mensaje de error, avisa de que el estado de la conversación no está garantizado y propone empezar una conversación nueva.
-- RF-42 [Núcleo]: SI el tiempo de espera configurado no es un número o es menor o igual que 0, ENTONCES EL FRONT usa 70 segundos.
+- RF-42 [Núcleo]: SI el tiempo de espera configurado no es un número o es menor o igual que 0, ENTONCES EL FRONT usa 330 segundos.
 - RF-44 [Núcleo]: SI se produce un error que no es una respuesta HTTP, un fallo de conexión ni un tiempo de espera agotado, ENTONCES EL FRONT muestra el mensaje "Se ha producido un error inesperado en la aplicación", sin mostrar la traza.
 
 ## Requisitos no funcionales
 - **Seguridad**: la `api_key` y la URL base solo viven en la configuración del entorno del front; la `api_key` no aparece en pantalla, mensajes de error, logs ni trazas (RF-4, RF-43, RF-46). La URL de las peticiones lleva la `api_key` en la cadena de consulta, por lo que ningún error ni registro puede reproducir esa URL.
 - **Configuración**: el front lee `FRONT_API_URL`, `FRONT_API_KEY` y `FRONT_TIMEOUT_SECONDS` del entorno. Sin `FRONT_TIMEOUT_SECONDS` se usa el valor por defecto (RF-42). El front declara sus propias dependencias, separadas de las del servicio.
-- **Tiempo de espera**: el front espera la respuesta de `POST /ask`, `POST /approve` y `GET /threads/{thread_id}/messages` el tiempo configurado, 70 segundos por defecto, sin mínimo forzado. El valor por defecto supera los 60 segundos tras los que el servicio responde 504 (spec 006, RF-11), y la documentación del front lo indica. `GET /health` usa un tiempo de espera propio y fijo de 30 segundos (RF-39).
+- **Tiempo de espera**: el front espera la respuesta de `POST /ask`, `POST /approve` y `GET /threads/{thread_id}/messages` el tiempo configurado, 330 segundos por defecto, sin mínimo forzado. El valor por defecto supera los 300 segundos con los que se prevé desplegar el servicio, y la documentación del front indica que debe superar `ASK_TIMEOUT_SECONDS` del servidor. `GET /health` usa un tiempo de espera propio y fijo de 30 segundos (RF-39).
 - **Límites de entrada**: pregunta de 1 a 2000 caracteres, comentario de hasta 500 y `thread_id` de 1 a 64 caracteres sin espacios, los mismos que el contrato 006.
 - **Idioma**: textos de la interfaz en español; los errores del servicio se muestran tal como los devuelve (constitución §14).
 - **Pruebas**: toda la verificación se hace contra un servidor simulado, sin red ni servicio real (constitución §9). Al menos un test comprueba que se envía `auto_aprobar=false`.
@@ -102,7 +102,7 @@ La spec 006 es el contrato: rutas, campos, códigos de error y mensajes. Si ese 
 - Rechazo: el servicio devuelve `done=false` (spec 006, RF-27); el front muestra el rechazo por el botón pulsado y no depende del contenido de `respuesta` (RF-22).
 - Error en `POST /approve` distinto de 504 (por ejemplo 429 o 503): los botones se mantienen y la persona puede reintentar (RF-35).
 - Arranque en frío del servicio: `GET /health` puede tardar hasta 30 segundos; después muestra "El servicio está arrancando o no responde" con Reintentar, y el chat sigue siendo usable (RF-9, RF-39, RF-40, RF-41).
-- Tiempo de espera configurado con un valor no numérico o menor o igual que 0: se usan 70 segundos (RF-42).
+- Tiempo de espera configurado con un valor no numérico o menor o igual que 0: se usan 330 segundos (RF-42).
 - Excepción inesperada del propio front: se muestra un texto fijo y ninguna traza, de modo que la `api_key` de la URL no llega a pantalla (RF-44, RF-46).
 - Aprobar: la respuesta del servicio termina diciendo que la propuesta sigue pendiente de aprobación; por eso el front muestra una confirmación fija y no la repite (RF-21).
 - Pregunta de exactamente 2000 caracteres: se envía; de 2001: no (RF-31).

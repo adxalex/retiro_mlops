@@ -31,7 +31,7 @@ El agente del Retiro (consulta → plan → decisión humana → respuesta final
 - RF-8: SI una misma `api_key` válida supera el número de peticiones por minuto configurado (30 por defecto) en una ventana fija de un minuto, ENTONCES EL SISTEMA responde 429 a las siguientes hasta que empiece la ventana siguiente.
 - RF-9: EL SISTEMA cuenta para el límite de RF-8 toda petición a una ruta protegida con `api_key` válida, sea cual sea su resultado, y no cuenta las rutas públicas ni las que terminan en 401 o 503.
 - RF-10: EL SISTEMA comprueba en las rutas protegidas, en este orden: 503, 401, 429, validación de la entrada (422) y lógica de la ruta.
-- RF-11: SI el agente tarda más de 60 segundos en atender una petición, ENTONCES EL SISTEMA responde 504 sin guardar nada en el historial.
+- RF-11: SI el agente tarda más del tiempo configurado (60 segundos por defecto) en atender una petición, ENTONCES EL SISTEMA responde 504 sin guardar nada en el historial.
 - RF-12: SI la base de datos no responde al guardar o leer el historial, ENTONCES EL SISTEMA responde 503, el cliente no recibe la respuesta del agente y el turno no queda en el historial.
 - RF-13: SI el agente devuelve un error distinto de plan pendiente o de falta de plan pendiente, ENTONCES EL SISTEMA responde 500 con un mensaje genérico en español, sin detalles internos y sin guardar nada.
 - RF-14: EL SISTEMA devuelve todos los errores HTTP con el cuerpo `{"detail": "<mensaje en español>"}`.

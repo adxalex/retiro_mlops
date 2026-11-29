@@ -3,7 +3,7 @@
 ## Proyecto
 Este repositorio es el Project Break 3 (MLOps). Parte del agente multiagente del PB2 (importado de `retiro_agents`, commit `7abee56`, que a su vez incluye el RAG del PB1) y lo publica como API FastAPI + PostgreSQL + Docker + Render, con un front Streamlit que solo es cliente HTTP. El agente se reutiliza, no se rehace. El enunciado oficial del PB3 manda sobre cualquier spec.
 
-Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con agente LangGraph (supervisor, especialistas, HITL, tools con allowlist). El corpus curado está en `data/processed/`. Pipeline offline: `load` → `chunk` → `embed` (Gemini `gemini-embedding-001`) → `index` (ChromaDB, coseno); pipeline online: pregunta → `embed_query` → `retrieve` → `build_prompt` → LLM Gemini → `responder()` con fuentes o abstención. Interfaces actuales: CLI (`main.py`, `main_agent.py`) y Streamlit (`app.py`, `app_agent.py`). La API, la capa de datos y el front del PB3 están previstos y aún no existen (`[COMPLETAR]` en el mapa).
+Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con agente LangGraph (supervisor, especialistas, HITL, tools con allowlist). El corpus curado está en `data/processed/`. Pipeline offline: `load` → `chunk` → `embed` (Gemini `gemini-embedding-001`) → `index` (ChromaDB, coseno); pipeline online: pregunta → `embed_query` → `retrieve` → `build_prompt` → LLM Gemini → `responder()` con fuentes o abstención. Interfaces actuales: CLI (`main.py`, `main_agent.py`) y Streamlit (`app.py`, `app_agent.py`). El front del servicio vive en `front/` (spec 007). La API y la capa de datos del PB3 figuran como `[COMPLETAR]` en el mapa.
 
 ## Mapa del código
 | Archivo | Responsabilidad |
@@ -36,7 +36,11 @@ Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con
 | `src/db.py` | [COMPLETAR] (previsto) Conexión a PostgreSQL (`DATABASE_URL` desde `config.py`) |
 | `src/models.py` | [COMPLETAR] (previsto) Modelos SQLModel del historial de producto |
 | `Dockerfile` | [COMPLETAR] (previsto) Imagen de la API para Render |
-| `front/` | [COMPLETAR] (previsto) Front Streamlit, cliente HTTP que no importa el grafo |
+| `front/streamlit_app.py` | Front Streamlit del servicio (spec 007): estado, chat, Aprobar/Rechazar, historial y conversación nueva |
+| `front/state.py` | Lógica de la sesión del front, sin Streamlit |
+| `front/client.py` | Cliente HTTP del contrato 006; no lanza excepciones ni registra la URL con la clave |
+| `front/config.py` | Variables del front (`FRONT_API_URL`, `FRONT_API_KEY`, `FRONT_TIMEOUT_SECONDS`), solo con `os.getenv` |
+| `front/requirements.txt`, `front/README.md` | Dependencias propias del front y guía de arranque |
 | `scripts/index_corpus.py` | CLI alternativa de indexación (`--dry-run`, `--keep-existing`, `--json`) |
 | `scripts/download_index.py` | Descarga e instala el índice Chroma preconstruido (verifica SHA-256) |
 | `scripts/validation/` | Validación de corpus, contrato PDF, modelos Gemini, smoke test de embeddings, evaluación de preguntas y calibración del umbral |
@@ -55,7 +59,8 @@ Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con
 - Web: `streamlit run app.py` ⚠️ gasta API
 - Web del agente: `streamlit run app_agent.py` ⚠️ gasta API
 - CLI del agente: `python main_agent.py` ⚠️ gasta API
-- API local: `uvicorn api:app` ⚠️ gasta API (aún no existe `api.py`; previsto). Docker y front del PB3: `[COMPLETAR]`
+- API local: `uvicorn api:app` ⚠️ gasta API (aún no existe `api.py`; previsto). Docker: `[COMPLETAR]`
+- Front del servicio: `streamlit run front/streamlit_app.py --client.toolbarMode=minimal --client.showErrorDetails=none` (requiere `FRONT_API_URL` y `FRONT_API_KEY`; preguntar ⚠️ gasta API del servicio)
 
 ## Flujo SDD de este repositorio
 - Constitución: `docs/constitution.md` (Retiro MLOps, 14 principios). Léela siempre.
@@ -73,7 +78,7 @@ Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con
 - Capas separadas: la API solo llama a `procesar_turno` y `aprobar_plan`; el front es un cliente HTTP y no importa el grafo.
 - El modelo propone, Python decide: allowlist de tools, validación de argumentos, límites y cierre del plan se resuelven en código. HITL obligatorio: un plan solo se cierra con decisión humana. Excepción del enunciado: la API acepta `auto_aprobar` (`true` por defecto, comodidad en Swagger) y el front siempre envía `auto_aprobar=false`.
 - Toda tool devuelve `ok`, `error` o `blocked`, nunca lanza excepciones; una API externa siempre tiene fallback local.
-- Las constantes y variables de entorno (`DATABASE_URL`, `API_KEY`, límites) se leen en `config.py`; no se definen en los módulos.
+- Las constantes y variables de entorno (`DATABASE_URL`, `API_KEY`, límites) se leen en `config.py`; no se definen en los módulos. Excepción: el front se despliega aparte y lee las suyas en `front/config.py`, sin importar nada del servicio.
 - Los logs de peticiones no incluyen claves ni la connection string. Las claves solo viven en `.env` local y en el panel de Render.
 - Tests sin API ni red: LLM, embeddings, AEMET y Postgres se sustituyen por dobles o una BD de prueba. No avances con tests en rojo.
 - Git: no se trabaja en `main` (lo que despliega Render); una rama por bloque hacia `develop` y PR revisada por otra persona.
