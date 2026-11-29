@@ -66,7 +66,7 @@ def test_dockerfile_copia_los_modulos_necesarios_para_importar_api():
     copy_instructions = instruction("COPY")
     copied_sources = {line.split()[1] for line in copy_instructions if len(line.split()) >= 3}
 
-    required_sources = {"config.py", "schemas.py", "security.py", "api.py", "src/", "data/"}
+    required_sources = {"config.py", "schemas.py", "security.py", "api.py","asgi.py", "src/", "data/"}
     missing = required_sources - copied_sources
     assert not missing, (
         "El Dockerfile no copia todos los archivos/directorios necesarios: "
@@ -77,7 +77,7 @@ def test_dockerfile_copia_los_modulos_necesarios_para_importar_api():
         assert (ROOT / source).exists(), f"El origen de COPY no existe: {source}"
 
 
-def test_dockerfile_arranca_la_app_con_factory():
+def test_dockerfile_arranca_la_app_desde_asgi():
     commands = instruction("CMD")
     assert len(commands) == 1, "Debe existir exactamente una instrucción CMD"
 
@@ -87,8 +87,7 @@ def test_dockerfile_arranca_la_app_con_factory():
     command_text = " ".join(command)
 
     assert "uvicorn" in command_text
-    assert "api:create_app" in command_text
-    assert "--factory" in command_text
+    assert "asgi:app" in command_text
 
 
 def test_servidor_escucha_en_todas_las_interfaces():
