@@ -63,6 +63,48 @@ cp .env.example .env        # en Windows: copy .env.example .env
 | `GEMINI_API_KEY` | LLM y embeddings. El RAG también acepta `GOOGLE_API_KEY`, pero `describir_imagen` solo lee `GEMINI_API_KEY`. |
 | `AEMET_API_KEY` | Datos de AEMET. Sin ella, `api_dominio` usa el JSON local de respaldo. |
 
+### Variables de producción
+
+La API Docker recibe su configuración mediante variables de entorno; no las incorpora a la imagen ni lee un archivo `.env` del contenedor:
+
+| Variable | Uso |
+|---|---|
+| `API_KEY` | Protege las rutas HTTP protegidas. |
+| `DATABASE_URL` | Conexión a PostgreSQL. |
+| `GEMINI_API_KEY` | Acceso a Gemini. |
+| `AEMET_API_KEY` | Acceso a AEMET. |
+| `CORS_ORIGINS` | Orígenes HTTP permitidos, separados por comas. |
+| `RATE_LIMIT_PER_MINUTE` | Peticiones por minuto admitidas; el valor predeterminado es 30. |
+| `ASK_TIMEOUT_SECONDS` | Tiempo máximo de una petición; el valor predeterminado es 60. |
+| `PORT` | Puerto HTTP proporcionado por Render. Si no está definido, el contenedor usa `8000`. |
+
+En Render, configura los valores reales en el panel de entorno. No copies claves ni cadenas de conexión a `Dockerfile`, al repositorio o al historial de Git.
+
+### Docker y despliegue
+
+Construye la imagen desde la raíz del repositorio:
+
+```bash
+docker build -t retiro-api .
+```
+
+Ejecuta el contenedor localmente con un puerto distinto del predeterminado:
+
+```bash
+docker run --rm -p 8080:8080 -e PORT=8080 retiro-api
+```
+
+Uvicorn escucha en `0.0.0.0`, usa un único worker y desactiva su access log. Si `PORT` no está definido, el contenedor utiliza el puerto `8000`. Render proporciona `PORT` automáticamente; no lo declares manualmente en una configuración de despliegue.
+
+En Render:
+
+1. Configura el servicio como despliegue Docker con esta raíz de repositorio.
+2. Añade las variables de entorno del apartado anterior en el panel de Render.
+3. Mantén una sola réplica mientras el checkpoint del grafo y los planes pendientes permanezcan en memoria.
+4. Antes del despliegue completo, verifica que `api.py` esté integrado y que el índice Chroma necesario tenga una estrategia de distribución definida.
+
+No copies `.env` ni `chroma/` a la imagen. El contexto Docker excluye los archivos locales, temporales y secretos mediante `.dockerignore`.
+
 ## Cómo ejecutarlo
 Todos estos comandos gastan API de Gemini.
 
