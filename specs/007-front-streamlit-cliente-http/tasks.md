@@ -19,7 +19,7 @@ La API de la spec 006 ya está en `develop` (`api.py`). El front no la importa; 
       Después: `front/state.py`, sin importar Streamlit.
       Hecho cuando: `python -m pytest tests -k front -q` en verde.
 
-- [ ] **T3. Interfaz Streamlit** (~75 min). Depende de: T2. (RF-3, 4, 5, 6, 7, 9, 13, 14, 15, 16, 17, 21, 22, 24, 25, 26, 39, 40, 41, 44, 45)
+- [x] **T3. Interfaz Streamlit** (~75 min). Depende de: T2. (RF-3, 4, 5, 6, 7, 9, 13, 14, 15, 16, 17, 21, 22, 24, 25, 26, 39, 40, 41, 44, 45)
       Orden dentro de la tarea: chat y aprobación → historial → estado del servicio.
       Tests primero: `tests/test_front_app.py` con `AppTest` y servidor simulado (sin configuración no se llama a nada; la clave no aparece en pantalla; textos en español; `thread_id` visible; respuesta en el chat; panel con comentario, Aprobar y Rechazar; entradas desactivadas en espera; confirmaciones fijas; historial con `role`, `content`, fecha, etiqueta y comentario; historial vacío con 404; `/health` al abrir con estado de la base de datos; chat activo con `/health` pendiente; mensaje "arrancando" con Reintentar; error inesperado con texto fijo y sin traza).
       Después: `front/streamlit_app.py`.

@@ -1,6 +1,8 @@
 """Cliente HTTP del contrato de la spec 006. No lanza excepciones."""
 
 import logging
+import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -108,3 +110,16 @@ class ApiClient:
         if key:
             detail = detail.replace(key, "***").replace(quote(key, safe=""), "***")
         return detail
+
+
+def build_client(settings: Settings) -> ApiClient:
+    return ApiClient(settings)
+
+
+def start_health_check(api: ApiClient) -> Future:
+    """Consulta /health en un hilo aparte para no bloquear la interfaz."""
+    future: Future = Future()
+    threading.Thread(
+        target=lambda: future.set_result(api.health()), daemon=True
+    ).start()
+    return future
