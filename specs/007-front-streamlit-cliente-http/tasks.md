@@ -8,7 +8,7 @@
 
 La API de la spec 006 ya está en `develop` (`api.py`). El front no la importa; solo un test de contrato la usa.
 
-- [ ] **T1. Configuración y cliente HTTP** (~60 min). (RF-1, 2, 10, 11, 18, 19, 20, 26, 34, 36, 37, 39, 42, 43, 46)
+- [x] **T1. Configuración y cliente HTTP** (~60 min). (RF-1, 2, 10, 11, 18, 19, 20, 26, 34, 36, 37, 39, 42, 43, 46)
       Tests primero: `tests/test_front_config.py` (lee `FRONT_API_URL`, `FRONT_API_KEY`, `FRONT_TIMEOUT_SECONDS`; indica cuál falta; 330 por defecto y con valor no numérico, no finito o ≤ 0), `tests/test_front_client.py` con `httpx.MockTransport` (`test_ask_envia_auto_aprobar_false`; `pregunta`, `thread_id` y `api_key` en la query; `/health` sin clave y con 30 s; aprobar y rechazar, con comentario solo si lo hay; historial 404 como lista vacía; `detail` en 401, 409, 422, 429, 500, 503 y 504; error sin `detail` con su código; conexión fallida y tiempo agotado; respuesta 200 que no es JSON; ni los logs ni los mensajes contienen la clave) y `tests/test_front_isolation.py` (`front/` solo importa biblioteca estándar, `streamlit`, `httpx` y `front`).
       Incluye un test de contrato: el cliente habla con `create_app()` mediante un transporte que reenvía al cliente de pruebas, con agente falso y repositorio en memoria.
       Después: `front/__init__.py`, `front/config.py`, `front/client.py` y `front/requirements.txt`. El campo `uncertain` de `Result` queda en `False` hasta T5.
