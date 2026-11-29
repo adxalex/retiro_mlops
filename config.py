@@ -7,7 +7,7 @@ load_dotenv()
 
 # --- Rutas ---
 DATA_DIR = "data"
-CHROMA_DIR = "chroma"
+CHROMA_DIR = os.getenv("CHROMA_DIR", "chroma")
 COLLECTION_NAME = "retiro_madrid"
 PROYECT_DIR=Path(__file__).resolve().parent
 FALLBACK_JSON=PROYECT_DIR/'src'/'tools'/'fallback'/'aemet.json'
@@ -107,9 +107,16 @@ MENSAJE_ABSTENCION = (
 )
 
 # --- Índice preconstruido ---
-INDEX_URL = "https://github.com/adxalex/retiro_rag/releases/download/index-v1/chroma_retiro_madrid.zip"
-# SHA-256 esperado de chroma_retiro_madrid.zip.
-INDEX_SHA256 = "176c11459f4d681da77b92b5b62daabefb85c628d612d19da099755f2143a882"
+# --- Índice preconstruido ---
+INDEX_URL = os.getenv(
+    "INDEX_URL",
+    "https://github.com/adxalex/retiro_mlops/releases/download/v1.0/chroma.zip"
+)
+
+INDEX_SHA256 = os.getenv(
+    "INDEX_SHA256",
+    "66a9e585f4ced91453ad52da8895fcc8b3d498c5f678c86d06569db8c4ca19d5"
+)
 
 # Límites de ejecución del agente
 MAX_ITER = 6
@@ -129,3 +136,26 @@ VARIABLES_SECRETAS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "AEMET_API_KEY")
 MASCARA = "***"
 # Campos de cada evento de traza que muestra el panel de depuración.
 CAMPOS_TRAZA = ("ts", "origen", "nombre", "status", "preview")
+
+# --- API HTTP ---
+# Se leen del entorno: en local desde .env y en Render desde su panel.
+API_KEY = os.getenv("API_KEY", "")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+# "or" cubre también el valor vacío de un .env copiado de .env.example.
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE") or "30")
+ASK_TIMEOUT_SECONDS = float(os.getenv("ASK_TIMEOUT_SECONDS") or "60")
+# Orígenes permitidos por CORS, separados por comas; vacío = ninguno.
+CORS_ORIGINS = [
+    origen.strip()
+    for origen in os.getenv("CORS_ORIGINS", "").split(",")
+    if origen.strip()
+]
+
+# Límites de entrada del contrato HTTP.
+PREGUNTA_MAX_CHARS = 2000
+COMENTARIO_MAX_CHARS = 500
+THREAD_ID_MAX_CHARS = 64
+
+DB_CONNECT_TIMEOUT_SECONDS = 3  # espera máxima de conexión a PostgreSQL
+# Prefijos de ruta que exigen api_key.
+RUTAS_PROTEGIDAS = ("/ask", "/approve", "/threads/")
