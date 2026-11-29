@@ -368,7 +368,7 @@ def create_app(repo=None, agent=None):
             ]
         },
     )
-    def approve(request: ApproveRequest):
+    async def approve(request: ApproveRequest):
         """Aprueba o rechaza un plan pendiente."""
         comprobar_repositorio()
 
@@ -394,12 +394,62 @@ def create_app(repo=None, agent=None):
 
         comentario = request.comentario or ""
 
-        # Enviamos la decisión al agente.
-        resultado = agent.aprobar_plan(
-            thread_id=thread_id,
-            aprobado=request.aprobado,
-            comentario=comentario,
+        # Reservamos el hilo mientras se procesa la decisión.
+        app.state.in_flight_threads.add(thread_id)
+
+        tarea_agente = asyncio.create_task(
+            asyncio.to_thread(
+                agent.aprobar_plan,
+                thread_id=thread_id,
+                aprobado=request.aprobado,
+                comentario=comentario,
+            )
         )
+
+        try:
+            try:
+                resultado = await asyncio.wait_for(
+                    asyncio.shield(tarea_agente),
+                    timeout=config.ASK_TIMEOUT_SECONDS,
+                )
+
+            except asyncio.TimeoutError:
+                # El hilo de ejecución no se puede cancelar.
+                # Mantenemos la reserva hasta que termine realmente.
+                def liberar_reserva(tarea):
+                    app.state.in_flight_threads.discard(thread_id)
+
+                    if not tarea.cancelled():
+                        tarea.exception()
+
+                tarea_agente.add_done_callback(liberar_reserva)
+
+                raise HTTPException(
+                    status_code=504,
+                    detail="Tiempo de espera agotado al procesar la aprobación",
+                )
+
+            except asyncio.CancelledError:
+                def liberar_reserva(tarea):
+                    app.state.in_flight_threads.discard(thread_id)
+
+                    if not tarea.cancelled():
+                        tarea.exception()
+
+                tarea_agente.add_done_callback(liberar_reserva)
+                raise
+
+            if resultado.get("error"):
+                raise RuntimeError("Error al procesar la aprobación")
+
+            # A partir de aquí continúa el código actual:
+            # determinar decisión, guardar el turno y eliminar el pendiente.
+
+        finally:
+            # Si la tarea sigue ejecutándose después del timeout o cancelación,
+            # la reserva se libera desde el callback cuando termine.
+            if tarea_agente.done():
+                app.state.in_flight_threads.discard(thread_id)
 
         if resultado.get("error"):
             raise RuntimeError("Error al procesar la aprobación")
