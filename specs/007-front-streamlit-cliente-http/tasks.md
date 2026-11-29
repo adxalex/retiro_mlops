@@ -14,7 +14,7 @@ La API de la spec 006 ya está en `develop` (`api.py`). El front no la importa; 
       Después: `front/__init__.py`, `front/config.py`, `front/client.py` y `front/requirements.txt`. El campo `uncertain` de `Result` queda en `False` hasta T5.
       Hecho cuando: `python -m pytest tests -k front -q` en verde.
 
-- [ ] **T2. Estado de la sesión** (~45 min). Depende de: T1. (RF-3, 12, 14, 15, 17, 21, 22, 23, 27, 35)
+- [x] **T2. Estado de la sesión** (~45 min). Depende de: T1. (RF-3, 12, 14, 15, 17, 21, 22, 23, 27, 35)
       Tests primero: `tests/test_front_state.py` (sesión nueva con `thread_id` propio; la respuesta entra en el chat; con plan pendiente no se admite otra pregunta; mientras hay una acción en curso no se admite otra; aprobar añade "Plan aprobado." sin repetir la respuesta; rechazar añade "Plan rechazado." y permite preguntar; el historial se recarga solo al cerrar un turno; un error mantiene la conversación y el plan pendiente; "Conversación nueva" limpia chat e historial y cambia el `thread_id`).
       Después: `front/state.py`, sin importar Streamlit.
       Hecho cuando: `python -m pytest tests -k front -q` en verde.
