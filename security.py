@@ -89,12 +89,27 @@ class SecurityGateMiddleware(BaseHTTPMiddleware):
 
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
+        # Primero intentamos obtener el thread_id de los parámetros
+        # de consulta.
+        thread_id = request.query_params.get("thread_id")
+
+        # Si no está ahí, comprobamos si viene dentro de la ruta.
+        if thread_id is None:
+            partes_ruta = request.url.path.strip("/").split("/")
+
+            if (
+                len(partes_ruta) == 3
+                and partes_ruta[0] == "threads"
+                and partes_ruta[2] == "messages"
+            ):
+                thread_id = partes_ruta[1]
+
         logger.info(
             "Petición protegida",
             extra={
                 "method": request.method,
                 "path": request.url.path,
-                "thread_id": request.query_params.get("thread_id"),
+                "thread_id": thread_id,
                 "duration_ms": duration_ms,
                 "status": status,
             },

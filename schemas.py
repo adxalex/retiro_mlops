@@ -46,7 +46,7 @@ class AskResponse(BaseModel):
     """Respuesta devuelta por el endpoint /ask."""
 
     respuesta: str
-    plan: list[dict[str, Any]]
+    plan: list[str]
     thread_id: str
     done: bool
     pendiente_hitl: bool

@@ -124,7 +124,7 @@ def test_ask_plan_pendiente_no_guarda_turno(
         return_value={
             "thread_id": "hilo-pendiente-123",
             "respuesta": "He preparado un plan para tu visita.",
-            "plan": [{"paso": 1, "accion": "Visitar el Palacio de Cristal"}],
+            "plan": ["Visitar el Palacio de Cristal"],
             "pendiente_aprobacion": True,
             "done": False,
             "traza": [],
@@ -159,7 +159,7 @@ def test_ask_hilo_con_plan_pendiente_devuelve_409(
         return_value={
             "thread_id": "hilo-pendiente-123",
             "respuesta": "Hay un plan pendiente.",
-            "plan": [{"paso": 1, "accion": "Visitar el Retiro"}],
+            "plan": ["Visitar el Retiro"],
             "pendiente_aprobacion": True,
             "done": False,
             "traza": [],
@@ -203,7 +203,7 @@ def test_ask_auto_aprueba_plan_por_defecto(
             "thread_id": thread_id,
             "respuesta": "He preparado un plan para tu visita.",
             "plan": [
-                {"paso": 1, "accion": "Visitar el Palacio de Cristal"}
+                "Visitar el Palacio de Cristal"
             ],
             "pendiente_aprobacion": True,
             "done": False,
@@ -217,7 +217,7 @@ def test_ask_auto_aprueba_plan_por_defecto(
             "thread_id": thread_id,
             "respuesta": "Tu plan ha sido aprobado.",
             "plan": [
-                {"paso": 1, "accion": "Visitar el Palacio de Cristal"}
+                "Visitar el Palacio de Cristal"
             ],
             "pendiente_aprobacion": False,
             "done": True,

@@ -289,3 +289,176 @@ def test_cors_solo_origenes_listados(
         )
 
         assert response_protegida.status_code != 429
+
+
+
+def test_orden_seguridad_503_401_429_422_incluso_json_roto(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-orden")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 1)
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        # 1. Sin API_KEY configurada: 503, incluso con JSON roto.
+        monkeypatch.setattr(config, "API_KEY", None)
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_sin_config:
+            response_503 = client_sin_config.post(
+                "/ask",
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert response_503.status_code == 503
+
+        # 2. API_KEY configurada, pero no enviada: 401.
+        monkeypatch.setattr(config, "API_KEY", "clave-orden")
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_sin_clave:
+            response_401 = client_sin_clave.post(
+                "/ask",
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert response_401.status_code == 401
+
+        # 3. API_KEY correcta: la primera petición consume el límite.
+        app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+        with TestClient(app) as client_limite:
+            primera = client_limite.post(
+                "/ask",
+                params={"api_key": "clave-orden"},
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+            segunda = client_limite.post(
+                "/ask",
+                params={"api_key": "clave-orden"},
+                content="{json roto",
+                headers={"Content-Type": "application/json"},
+            )
+
+        assert primera.status_code == 422
+        assert segunda.status_code == 429
+
+
+def test_peticion_404_con_clave_valida_consume_limite(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-404")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 1)
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        primera = client.get(
+            "/threads/hilo-inexistente/messages",
+            params={"api_key": "clave-404"},
+        )
+
+        segunda = client.get(
+            "/ask",
+            params={"api_key": "clave-404"},
+        )
+
+    assert primera.status_code == 404
+    assert segunda.status_code == 429
+
+
+
+def test_peticion_409_con_clave_valida_consume_limite(
+    monkeypatch,
+    in_memory_repo,
+    fake_agent,
+):
+    monkeypatch.setattr(config, "API_KEY", "clave-409")
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_MINUTE", 2)
+
+    # Simulamos que el agente devuelve un plan pendiente.
+    fake_agent.procesar_turno = lambda texto, thread_id, imagen=None: {
+        "thread_id": thread_id,
+        "respuesta": "Respuesta pendiente",
+        "plan": ["Visitar el Retiro"],
+        "pendiente_aprobacion": True,
+        "done": False,
+        "traza": [],
+        "error": None,
+    }
+
+    app = create_app(repo=in_memory_repo, agent=fake_agent)
+
+    with TestClient(app) as client:
+        # Primera petición: crea un plan pendiente.
+        primera = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Quiero visitar el Retiro",
+                "thread_id": "hilo-409",
+                "auto_aprobar": False,
+            },
+        )
+
+        # Segunda petición: el mismo hilo tiene un plan pendiente.
+        segunda = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Otra pregunta",
+                "thread_id": "hilo-409",
+            },
+        )
+
+        # Tercera petición: ya se ha consumido el límite de dos.
+        tercera = client.post(
+            "/ask",
+            params={"api_key": "clave-409"},
+            json={
+                "pregunta": "Una tercera pregunta",
+                "thread_id": "otro-hilo",
+            },
+        )
+
+    assert primera.status_code == 200
+    assert segunda.status_code == 409
+    assert tercera.status_code == 429
+
+
+
+@pytest.mark.parametrize(
+    "ruta, metodo",
+    [
+        ("/ask", "post"),
+        ("/approve", "post"),
+        ("/threads/{thread_id}/messages", "get"),
+    ],
+)
+def test_openapi_declara_api_key_en_rutas_protegidas(
+    api_client,
+    ruta,
+    metodo,
+):
+    openapi = api_client.get("/openapi.json").json()
+
+    parametros = openapi["paths"][ruta][metodo].get(
+        "parameters",
+        [],
+    )
+
+    assert any(
+        parametro["name"] == "api_key"
+        and parametro["in"] == "query"
+        and parametro["required"] is True
+        for parametro in parametros
+    )
