@@ -103,7 +103,7 @@ def test_historial_plan_pendiente_sin_turnos_cerrados_devuelve_404(
         return_value={
             "thread_id": thread_id,
             "respuesta": "He preparado un plan.",
-            "plan": [{"paso": 1, "accion": "Visitar el Retiro"}],
+            "plan": ["Visitar el Retiro"],
             "pendiente_aprobacion": True,
             "done": False,
             "traza": [],

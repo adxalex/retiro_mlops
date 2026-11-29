@@ -142,7 +142,7 @@ def test_repositorio_roto_devuelve_503_sin_llamar_agente(
     app.state.pending_threads["hilo-roto"] = {
         "question": "Pregunta original",
         "answer": "Respuesta original",
-        "plan": [{"paso": "Visitar el Retiro"}],
+        "plan": ["Visitar el Retiro"],
     }
 
     params = {"api_key": "clave-repo-roto"}

@@ -15,7 +15,7 @@ class IntegrationFakeAgent:
         return {
             "thread_id": thread_id,
             "respuesta": "Plan preparado para el Retiro",
-            "plan": [{"accion": "visitar", "lugar": "Palacio de Cristal"}],
+            "plan": ["Visitar el Palacio de Cristal"],
             "pendiente_aprobacion": True,
             "done": False,
             "traza": [],
@@ -26,7 +26,7 @@ class IntegrationFakeAgent:
         return {
             "thread_id": thread_id,
             "respuesta": "Plan aprobado",
-            "plan": [{"accion": "visitar", "lugar": "Palacio de Cristal"}],
+            "plan": ["Visitar el Palacio de Cristal"],
             "pendiente_aprobacion": False,
             "done": True,
             "traza": [],
