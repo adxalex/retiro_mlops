@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 # Supera el tiempo límite previsto para el servicio desplegado.
 DEFAULT_TIMEOUT_SECONDS = 330.0
 HEALTH_TIMEOUT_SECONDS = 30.0
+THREAD_ID_MAX_CHARS = 64  # mismo límite que el servicio
 
 
 @dataclass(frozen=True)

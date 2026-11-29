@@ -31,15 +31,21 @@ Conviene arrancar siempre con las dos opciones `--client...`: ocultan el menú d
 
 ## Qué se ve
 
-- **Barra lateral**: estado del servicio (con **Reintentar** si no responde), identificador de la conversación, **Conversación nueva** e historial.
+- **Barra lateral**: estado del servicio (con **Reintentar** si no responde), identificador de la conversación, **Conversación nueva**, campo para **Retomar** una conversación anterior e historial.
 - **Zona principal**: chat y, cuando hay una propuesta pendiente, comentario opcional con **Aprobar** y **Rechazar**.
 
 Con el servicio dormido, la primera consulta de estado puede tardar hasta 30 segundos; el chat se puede usar mientras tanto.
 
+## Retomar una conversación
+
+Copia el identificador de la barra lateral antes de cerrar o recargar la página. Para volver, pégalo en **Retomar una conversación** y pulsa **Retomar**: se carga su historial y las preguntas siguientes continúan en ella. El identificador debe tener entre 1 y 64 caracteres, sin espacios.
+
+Si hay una propuesta pendiente, **Conversación nueva** y **Retomar** piden confirmación: la propuesta quedaría sin decidir y sin guardarse en el historial.
+
 ## Limitaciones
 
-- Recargar la página empieza una conversación nueva.
-- No se puede retomar una conversación por su identificador.
+- Recargar la página empieza una conversación nueva; la anterior solo se recupera si se guardó su identificador.
+- Al retomar se ve el historial, no el chat anterior ni una propuesta pendiente: el servicio no permite consultarla, y la siguiente pregunta devolvería un 409.
 - Tras un 504 o un tiempo agotado conviene pulsar **Conversación nueva**: el estado de la anterior no está garantizado.
 - El servicio limita las peticiones por minuto y todas las personas comparten la clave; cada turno cerrado gasta dos (pregunta e historial).
 

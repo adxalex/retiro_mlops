@@ -32,7 +32,8 @@ La API de la spec 006 ya está en `develop` (`api.py`). El front no la importa; 
       Hecho cuando: `validacion.md` recoge cada RF del núcleo con su test o comprobación y su resultado, y declara los extras como no implementados.
 
 - [ ] **T5. Extras (opcional, solo si sobra tiempo)**. Depende de: T4. (RF-8, 28, 29, 30, 31, 32, 33, 38)
-      Por este orden, y cada punto completo antes de empezar el siguiente: aviso de estado no garantizado tras 504 o tiempo agotado (RF-38) → validación previa (RF-31 a 33) → aviso de base de datos caída (RF-8) → retomar un `thread_id` (RF-28) → confirmación al cambiar de conversación (RF-29, 30).
+      Por este orden, y cada punto completo antes de empezar el siguiente: retomar un `thread_id` y su validación (RF-28, 33) → confirmación al cambiar de conversación (RF-29, 30) → aviso de estado no garantizado tras 504 o tiempo agotado (RF-38) → validación previa de pregunta y comentario (RF-31, 32) → aviso de base de datos caída (RF-8).
+      Avance: hechos RF-28, 33, 29 y 30; pendientes RF-38, 31, 32 y 8.
       Tests primero: los de la trazabilidad del plan para esos RF.
       Hecho cuando: `python -m pytest -m "not corpus" -q` en verde y `validacion.md` actualizado.
 

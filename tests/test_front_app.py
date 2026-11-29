@@ -183,6 +183,7 @@ def test_textos_en_espanol(service):
     assert app.chat_input[0].proto.placeholder == "Escribe tu pregunta"
     assert {b.key: b.label for b in app.button} == {
         "new_conversation": "Conversación nueva",
+        "resume": "Retomar",
         "approve": "Aprobar",
         "reject": "Rechazar",
     }
@@ -227,6 +228,8 @@ def test_entradas_desactivadas_en_espera(service):
 
     assert app.chat_input[0].proto.disabled
     assert app.button(key="new_conversation").disabled
+    assert app.button(key="resume").disabled
+    assert app.text_input(key="resume_id").disabled
     assert not app.exception
 
 
@@ -361,3 +364,88 @@ def test_error_inesperado_sin_traza(service, monkeypatch, target):
     assert UNEXPECTED in values(app.error)
     assert len(app.exception) == 0
     assert KEY not in screen(app)
+
+
+# --- Retomar una conversación y confirmar el cambio ---
+
+SAVED = [{"role": "user", "content": "Pregunta antigua", "created_at": "2026-11-29T09:00:00Z"}]
+
+
+def resume(app, thread_id):
+    app.text_input(key="resume_id").input(thread_id)
+    return app.button(key="resume").click().run()
+
+
+def history_paths(service):
+    return [path for path in service.paths() if path.endswith("/messages")]
+
+
+def test_retomar_tras_recargar_carga_el_historial(service):
+    service.history = (200, SAVED)
+    # Una sesión nueva equivale a recargar la página.
+    app = resume(start(), "hilo-anterior")
+
+    assert app.sidebar.code[0].value == "hilo-anterior"
+    assert history_paths(service) == ["/threads/hilo-anterior/messages"]
+    assert "Pregunta antigua" in screen(app)
+    assert not app.chat_input[0].proto.disabled
+    assert len(app.error) == 0
+
+    ask(app)
+    sent = json.loads(next(r for r in service.requests if r.url.path == "/ask").content)
+    assert sent["thread_id"] == "hilo-anterior"
+
+
+def test_retomar_thread_sin_turnos_muestra_historial_vacio(service):
+    app = resume(start(), "sin-turnos")
+
+    assert app.sidebar.code[0].value == "sin-turnos"
+    assert "aún no tiene turnos cerrados" in screen(app)
+    assert len(app.error) == 0
+
+
+@pytest.mark.parametrize("value", ["", "con espacio", "a" * 65])
+def test_thread_id_no_valido_avisa_y_no_llama(service, value):
+    app = start()
+    previous = app.sidebar.code[0].value
+
+    resume(app, value)
+
+    assert values(app.warning) == [front_state.INVALID_THREAD_ID_MESSAGE]
+    assert app.sidebar.code[0].value == previous
+    assert history_paths(service) == []
+
+
+@pytest.mark.parametrize("target", ["new", "resume"])
+@pytest.mark.parametrize("answer", ["confirm_change", "cancel_change"])
+def test_confirmacion_al_cambiar_con_plan_pendiente(service, target, answer):
+    app = propose(start(), service)
+    previous = app.sidebar.code[0].value
+
+    if target == "new":
+        app.button(key="new_conversation").click().run()
+    else:
+        resume(app, "hilo-anterior")
+
+    assert front_state.PENDING_CHANGE_WARNING in values(app.warning)
+    assert app.sidebar.code[0].value == previous
+    assert history_paths(service) == []
+
+    app.button(key=answer).click().run()
+
+    assert not has_button(app, "confirm_change")
+    if answer == "cancel_change":
+        assert app.sidebar.code[0].value == previous
+        assert has_button(app, "approve")
+    else:
+        assert app.sidebar.code[0].value != previous
+        assert not has_button(app, "approve")
+        assert len(app.chat_message) == 0
+        assert len(history_paths(service)) == (target == "resume")
+    assert "/approve" not in service.paths()
+
+
+def test_sin_plan_pendiente_no_pide_confirmacion(service):
+    app = ask(start())
+    app.button(key="new_conversation").click().run()
+    assert not has_button(app, "confirm_change")

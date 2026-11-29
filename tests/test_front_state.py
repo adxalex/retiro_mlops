@@ -245,7 +245,9 @@ def test_conversacion_nueva():
     session.history_error = "Fallo"
     previous = session.thread_id
 
-    assert session.new_conversation()
+    # Con plan pendiente hace falta confirmar.
+    session.new_conversation()
+    assert session.confirm_change()
 
     assert session.thread_id != previous
     assert session.chat == [] and session.history == []
@@ -262,3 +264,131 @@ def test_state_no_importa_streamlit():
         for alias in node.names
     } | {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
     assert not any(str(name).startswith("streamlit") for name in names)
+
+
+# --- Retomar una conversación y confirmar el cambio ---
+
+
+def test_retomar_thread_carga_historial():
+    session = state.Session()
+    session.start_ask("Hola")
+    session.run(FakeClient())
+    client = FakeClient()
+
+    assert session.resume("hilo-anterior")
+    assert session.thread_id == "hilo-anterior"
+    assert session.chat == [] and session.history == []
+    assert session.busy
+    session.run(client)
+
+    assert client.calls == [("history", "hilo-anterior")]
+    assert session.history == HISTORY
+    assert session.can_ask
+
+
+def test_retomar_thread_desconocido_queda_como_actual():
+    session = state.Session()
+    client = FakeClient(history=Result(True, data=[]))
+
+    session.resume("no-existe")
+    session.run(client)
+    session.start_ask("Hola")
+    session.run(client)
+
+    assert session.thread_id == "no-existe"
+    assert ("ask", "Hola", "no-existe") in client.calls
+
+
+def test_retomar_el_thread_actual_no_borra_el_chat_ni_el_plan():
+    session = pending_session()
+    chat = list(session.chat)
+
+    assert session.resume(session.thread_id)
+    session.run(FakeClient())
+
+    assert session.chat == chat
+    assert session.plan_pending and session.pending_change is None
+    assert session.history == HISTORY
+
+
+@pytest.mark.parametrize(
+    "value", ["", "   ", "con espacio", "tab\there", " borde", "a" * 65]
+)
+def test_thread_id_no_valido_no_llama(value):
+    session = state.Session()
+    previous = session.thread_id
+
+    assert not session.resume(value)
+
+    assert session.thread_error == state.INVALID_THREAD_ID_MESSAGE
+    assert session.thread_id == previous
+    assert not session.busy
+
+
+def test_thread_id_de_64_caracteres_es_valido():
+    session = state.Session()
+    assert session.resume("a" * 64)
+    assert session.thread_error is None
+
+
+def test_el_aviso_de_thread_no_valido_se_borra_al_corregirlo():
+    session = state.Session()
+    session.resume("con espacio")
+
+    session.resume("correcto")
+
+    assert session.thread_error is None
+
+
+def test_con_una_peticion_en_curso_no_se_retoma():
+    session = state.Session()
+    session.start_ask("Primera")
+    previous = session.thread_id
+
+    assert not session.resume("otro")
+    assert session.thread_id == previous
+
+
+@pytest.mark.parametrize("target", [None, "hilo-anterior"])
+def test_pide_confirmacion_con_plan_pendiente(target):
+    session = pending_session()
+    previous = session.thread_id
+
+    changed = session.new_conversation() if target is None else session.resume(target)
+
+    assert not changed
+    assert session.pending_change is not None
+    assert session.thread_id == previous and session.plan_pending
+    assert not session.busy
+
+    assert session.confirm_change()
+
+    assert session.pending_change is None
+    assert session.thread_id != previous
+    assert not session.plan_pending and session.chat == []
+    if target:
+        assert session.thread_id == target
+        session.run(FakeClient())
+        assert session.history == HISTORY
+
+
+def test_cancelar_mantiene_conversacion():
+    session = pending_session()
+    previous, chat = session.thread_id, list(session.chat)
+    session.resume("hilo-anterior")
+
+    session.cancel_change()
+
+    assert session.pending_change is None
+    assert session.thread_id == previous and session.chat == chat
+    assert session.plan_pending and session.can_decide
+    assert not session.confirm_change()
+
+
+def test_decidir_el_plan_anula_la_confirmacion_pendiente():
+    session = pending_session()
+    session.new_conversation()
+
+    session.start_decision(True)
+
+    assert session.pending_change is None

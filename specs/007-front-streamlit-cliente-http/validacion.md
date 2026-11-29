@@ -1,11 +1,11 @@
 # Validación — Spec 007
 
-> Fecha: 2026-11-29 · Resultado de `pytest` (completo, incluidos los tests del corpus): **733 passed / 0 failed / 1 xfailed**
-> Alcance implementado: núcleo (38 RF). Extras (8 RF) no implementados.
+> Fecha: 2026-11-29 · Resultado de `pytest` (completo, incluidos los tests del corpus): **759 passed / 0 failed / 1 xfailed**
+> Alcance implementado: núcleo (38 RF) y cuatro extras (RF-28, 29, 30 y 33). Sin implementar: RF-8, 31, 32 y 38.
 
-El `xfail` es `test_front_client.py::test_contrato_plan_pendiente`: la API de esta rama responde 500 a un plan de cadenas. El arreglo está en `fix/api-plan-y-errores` (`0b9ecf6`), sin fusionar.
+El `xfail` es `test_front_client.py::test_contrato_plan_pendiente`: la API que contiene esta rama responde 500 a un plan de cadenas. El arreglo (`0b9ecf6`) ya está en `origin/develop`, pero aún no se ha traído a esta rama.
 
-**Demo local** (no es el servicio desplegado ni un navegador): API del commit `0b9ecf6` en `127.0.0.1` con SQLite y un agente falso, y el front real de esta rama sin dobles, manejado con `AppTest`. Los 12 puntos pasaron.
+**Demo local** (no es el servicio desplegado ni un navegador): API del commit `0b9ecf6` en `127.0.0.1` con SQLite y un agente falso, y el front real de esta rama sin dobles, manejado con `AppTest`. Los 15 puntos pasaron.
 
 Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_client.py`, `cfg` = `tests/test_front_config.py`, `est` = `tests/test_front_state.py`, `ais` = `tests/test_front_isolation.py`.
 
@@ -50,18 +50,18 @@ Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_c
 | RF-45 | Automático + demo local | `app::test_etiquetas_y_comentario` | ✅ |
 | RF-46 | Automático | `cli::test_mensajes_no_contienen_la_clave`, `cli::test_error_muestra_detail`, `app::test_error_inesperado_sin_traza` | ✅ |
 | RF-8 (extra) | — | No implementado (con la base de datos caída solo se ve "Base de datos: error") | ❌ |
-| RF-28 (extra) | — | No implementado: no se puede retomar un `thread_id` | ❌ |
-| RF-29 (extra) | — | No implementado: "Conversación nueva" no pide confirmación | ❌ |
-| RF-30 (extra) | — | No implementado | ❌ |
+| RF-28 (extra) | Automático + demo local | `est::test_retomar_thread_carga_historial`, `app::test_retomar_tras_recargar_carga_el_historial`, `app::test_retomar_thread_sin_turnos_muestra_historial_vacio` | ✅ |
+| RF-29 (extra) | Automático + demo local | `est::test_pide_confirmacion_con_plan_pendiente`, `app::test_confirmacion_al_cambiar_con_plan_pendiente` | ✅ |
+| RF-30 (extra) | Automático + demo local | `est::test_cancelar_mantiene_conversacion`, `app::test_confirmacion_al_cambiar_con_plan_pendiente` | ✅ |
 | RF-31 (extra) | — | No implementado: una pregunta de solo espacios o demasiado larga se envía y se muestra el 422 | ❌ |
 | RF-32 (extra) | — | No implementado | ❌ |
-| RF-33 (extra) | — | No aplica sin RF-28 | ❌ |
+| RF-33 (extra) | Automático | `est::test_thread_id_no_valido_no_llama`, `app::test_thread_id_no_valido_avisa_y_no_llama` | ✅ |
 | RF-38 (extra) | — | No implementado: tras un 504 o un tiempo agotado solo se ve el mensaje de error | ❌ |
 
 ## Criterios de finalización
-- [ ] Todos los RF con test en verde, incluido el de `auto_aprobar=false`. **Parcial**: el núcleo sí, incluido `auto_aprobar=false`; los 8 extras no.
+- [ ] Todos los RF con test en verde, incluido el de `auto_aprobar=false`. **Parcial**: el núcleo sí, incluido `auto_aprobar=false`; faltan los extras RF-8, 31, 32 y 38.
 - [x] El README del front indica que el tiempo de espera debe superar el del servicio.
-- [ ] Demo manual contra el servicio desplegado. **Pendiente**: solo se ha hecho la demo local descrita arriba, sin navegador. "Retomar un `thread_id`" no se puede hacer (RF-28).
+- [ ] Demo manual contra el servicio desplegado. **Pendiente**: solo se ha hecho la demo local descrita arriba, sin navegador, que incluye retomar un `thread_id`.
 
 ## Fuera de spec
 - El historial muestra "Usuario" y "Asistente" en lugar de `user` y `assistant`.
@@ -71,6 +71,8 @@ Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_c
 - Textos añadidos: "Servicio activo", "Comprobando el servicio…", "Esta conversación aún no tiene turnos cerrados." y "Decide sobre la propuesta".
 - `Result` tiene un campo `uncertain` sin uso, reservado para RF-38.
 - Tests de contrato del cliente contra la API de la spec 006, en proceso.
+- Retomar el `thread_id` ya activo solo recarga el historial: conserva el chat y el plan pendiente.
+- Aprobar o rechazar mientras se pide confirmación la anula.
 
 ## Veredicto
-**Parcial.** El núcleo (38 RF) está implementado y en verde; tres de sus RF (5, 9 y 15) tienen además una comprobación en navegador pendiente. Los 8 extras no están implementados. Contra la API actual de `develop`, Aprobar y Rechazar no funcionan hasta fusionar `fix/api-plan-y-errores`.
+**Parcial.** El núcleo (38 RF) y RF-28, 29, 30 y 33 están implementados y en verde; tres RF (5, 9 y 15) tienen además una comprobación en navegador pendiente. Faltan los extras RF-8, 31, 32 y 38. Hay que traer `develop` a esta rama para que incluya el arreglo de la API.

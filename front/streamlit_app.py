@@ -40,6 +40,18 @@ def on_new_conversation() -> None:
     st.session_state.session.new_conversation()
 
 
+def on_resume() -> None:
+    st.session_state.session.resume(st.session_state.resume_id)
+
+
+def on_confirm_change() -> None:
+    st.session_state.session.confirm_change()
+
+
+def on_cancel_change() -> None:
+    st.session_state.session.cancel_change()
+
+
 def on_retry_health(api) -> None:
     st.session_state.health = client.start_health_check(api)
 
@@ -77,6 +89,32 @@ def show_service_status(api) -> None:
         show_health(api, polling and st.session_state.health.done())
 
     service_status()
+
+
+def show_conversation_controls(session: state.Session) -> None:
+    st.caption("Identificador (thread_id)")
+    st.code(session.thread_id, language=None)
+    st.button(
+        "Conversación nueva", key="new_conversation",
+        on_click=on_new_conversation, disabled=session.busy,
+    )
+    st.text_input(
+        "Retomar una conversación (thread_id)", key="resume_id",
+        disabled=session.busy,
+    )
+    st.button("Retomar", key="resume", on_click=on_resume, disabled=session.busy)
+    if session.thread_error:
+        st.warning(session.thread_error)
+    if session.pending_change:
+        st.warning(state.PENDING_CHANGE_WARNING)
+        st.button(
+            "Cambiar de todos modos", key="confirm_change",
+            on_click=on_confirm_change, disabled=session.busy,
+        )
+        st.button(
+            "Cancelar", key="cancel_change",
+            on_click=on_cancel_change, disabled=session.busy,
+        )
 
 
 def show_history(session: state.Session) -> None:
@@ -151,14 +189,7 @@ def render() -> None:
         st.subheader("Estado del servicio")
         show_service_status(api)
         st.subheader("Conversación")
-        st.caption("Identificador (thread_id)")
-        st.code(session.thread_id, language=None)
-        st.button(
-            "Conversación nueva",
-            key="new_conversation",
-            on_click=on_new_conversation,
-            disabled=session.busy,
-        )
+        show_conversation_controls(session)
         show_history(session)
 
     show_chat(session)
