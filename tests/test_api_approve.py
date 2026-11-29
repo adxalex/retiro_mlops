@@ -1,7 +1,6 @@
 
 from unittest.mock import Mock
 from threading import Event
-from time import monotonic, sleep
 
 
 def crear_plan_pendiente(

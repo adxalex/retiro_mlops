@@ -2,7 +2,7 @@
 
 > Fecha: 29/11/2026  
 > Rama validada: `develop`  
-> Resultado de `python -m pytest -m "not corpus" -q`: **[AÑADIR RESULTADO REAL]**
+> Resultado de `python -m pytest -m "not corpus" -q`: **760 passed, 53 deselected, 18 warnings in 60.30 s**
 
 ## 1. Validación automatizada
 

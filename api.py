@@ -442,17 +442,12 @@ def create_app(repo=None, agent=None):
             if resultado.get("error"):
                 raise RuntimeError("Error al procesar la aprobación")
 
-            # A partir de aquí continúa el código actual:
-            # determinar decisión, guardar el turno y eliminar el pendiente.
-
         finally:
             # Si la tarea sigue ejecutándose después del timeout o cancelación,
             # la reserva se libera desde el callback cuando termine.
             if tarea_agente.done():
                 app.state.in_flight_threads.discard(thread_id)
 
-        if resultado.get("error"):
-            raise RuntimeError("Error al procesar la aprobación")
 
         # Determinamos la decisión y la respuesta que guardaremos.
         decision = "aprobado" if request.aprobado else "rechazado"
