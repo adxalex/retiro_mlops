@@ -385,6 +385,59 @@ def test_cancelar_mantiene_conversacion():
     assert not session.confirm_change()
 
 
+TIMED_OUT = Result(False, message="Tiempo agotado", uncertain=True)
+
+
+def timed_out_session():
+    session = state.Session()
+    session.start_ask("Hola")
+    session.run(FakeClient(ask=TIMED_OUT))
+    return session
+
+
+def test_504_y_timeout_proponen_conversacion_nueva():
+    session = timed_out_session()
+
+    assert session.state_uncertain
+    assert session.error == "Tiempo agotado"
+    assert contents(session) == ["Hola"]
+
+
+def test_estado_incierto_tambien_al_decidir_y_mantiene_los_botones():
+    session = pending_session()
+
+    session.start_decision(True)
+    session.run(FakeClient(approve=TIMED_OUT))
+
+    assert session.state_uncertain
+    assert session.plan_pending and session.can_decide
+
+
+def test_un_error_normal_no_deja_el_estado_incierto():
+    session = state.Session()
+    session.start_ask("Hola")
+    session.run(FakeClient(ask=Result(False, message="No disponible")))
+
+    assert not session.state_uncertain
+
+
+def test_el_aviso_se_mantiene_hasta_cambiar_de_conversacion():
+    session = timed_out_session()
+    session.start_ask("Reintento")
+    session.run(FakeClient())
+    assert session.state_uncertain
+
+    session.new_conversation()
+
+    assert not session.state_uncertain
+
+
+def test_retomar_otra_conversacion_quita_el_aviso():
+    session = timed_out_session()
+    session.resume("hilo-anterior")
+    assert not session.state_uncertain
+
+
 def test_decidir_el_plan_anula_la_confirmacion_pendiente():
     session = pending_session()
     session.new_conversation()

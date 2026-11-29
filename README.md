@@ -160,7 +160,7 @@ El equipo usó desarrollo guiado por especificaciones (SDD): cada funcionalidad 
 ## Documentación
 - [docs/contrato.md](docs/contrato.md): contrato entre bloques.
 - [docs/constitution.md](docs/constitution.md): principios del proyecto.
-- [entregables/informe_decisiones.md](entregables/informe_decisiones.md): decisiones del agente (PB2).
+- [entregables/informe_pb2.md](entregables/informe_pb2.md): decisiones del agente (PB2).
 - [docs/rag_base.md](docs/rag_base.md): RAG base (PB1).
 - [specs/](specs/): especificaciones, planes, tareas y validaciones.
 
