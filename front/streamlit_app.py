@@ -145,6 +145,12 @@ def show_chat(session: state.Session) -> None:
                 st.markdown(message["content"])
     if session.error:
         st.error(session.error)
+    if session.state_uncertain:
+        st.warning(state.UNCERTAIN_WARNING)
+        st.button(
+            "Empezar conversación nueva", key="new_after_timeout",
+            on_click=on_new_conversation, disabled=session.busy,
+        )
 
 
 def show_decision_panel(session: state.Session) -> None:

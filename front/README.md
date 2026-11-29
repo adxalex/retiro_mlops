@@ -46,7 +46,7 @@ Si hay una propuesta pendiente, **Conversación nueva** y **Retomar** piden conf
 
 - Recargar la página empieza una conversación nueva; la anterior solo se recupera si se guardó su identificador.
 - Al retomar se ve el historial, no el chat anterior ni una propuesta pendiente: el servicio no permite consultarla, y la siguiente pregunta devolvería un 409.
-- Tras un 504 o un tiempo agotado conviene pulsar **Conversación nueva**: el estado de la anterior no está garantizado.
+- Tras un 504 o un tiempo agotado la app avisa de que el estado de la conversación no está garantizado y ofrece **Empezar conversación nueva**. El aviso se mantiene hasta cambiar de conversación.
 - El servicio limita las peticiones por minuto y todas las personas comparten la clave; cada turno cerrado gasta dos (pregunta e historial).
 
 ## Tests

@@ -59,13 +59,13 @@ class ApiClient:
 
     def ask(self, pregunta: str, thread_id: str) -> Result:
         body = {"pregunta": pregunta, "thread_id": thread_id, "auto_aprobar": False}
-        return self._call("POST", "/ask", _is_turn, body=body)
+        return self._call("POST", "/ask", _is_turn, body=body, runs_agent=True)
 
     def approve(self, thread_id: str, aprobado: bool, comentario: str = "") -> Result:
         body = {"thread_id": thread_id, "aprobado": aprobado}
         if comentario.strip():
             body["comentario"] = comentario.strip()
-        return self._call("POST", "/approve", _is_turn, body=body)
+        return self._call("POST", "/approve", _is_turn, body=body, runs_agent=True)
 
     def history(self, thread_id: str) -> Result:
         path = f"/threads/{quote(thread_id, safe='')}/messages"
@@ -82,18 +82,28 @@ class ApiClient:
         ) as client:
             return client.request(method, path, params=params, json=body)
 
-    def _call(self, method, path, is_valid, body=None, empty_on_404=False) -> Result:
+    def _call(
+        self, method, path, is_valid, body=None, empty_on_404=False, runs_agent=False
+    ) -> Result:
+        # Con runs_agent, un 504 o un tiempo agotado dejan el estado sin garantía.
         # El texto de las excepciones no se usa: puede incluir la URL.
         try:
             response = self._send(method, path, self._settings.timeout, body=body)
             if empty_on_404 and response.status_code == 404:
                 return Result(True, data=[])
             if not response.is_success:
-                return Result(False, message=self._error_message(response))
+                return Result(
+                    False,
+                    message=self._error_message(response),
+                    uncertain=runs_agent and response.status_code == 504,
+                )
             data = response.json()
             if not is_valid(data):
                 return Result(False, message=UNEXPECTED_MESSAGE)
             return Result(True, data=data)
+        except (httpx.ReadTimeout, httpx.WriteTimeout):
+            # La petición pudo llegar: el servicio puede seguir trabajando.
+            return Result(False, message=NO_CONTACT_MESSAGE, uncertain=runs_agent)
         except httpx.TransportError:
             return Result(False, message=NO_CONTACT_MESSAGE)
         except Exception:

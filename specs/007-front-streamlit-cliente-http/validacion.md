@@ -1,11 +1,11 @@
 # Validación — Spec 007
 
-> Fecha: 2026-11-29 · Resultado de `pytest` (completo, incluidos los tests del corpus): **759 passed / 0 failed / 1 xfailed**
-> Alcance implementado: núcleo (38 RF) y cuatro extras (RF-28, 29, 30 y 33). Sin implementar: RF-8, 31, 32 y 38.
+> Fecha: 2026-11-29 · Resultado de `pytest` (completo, incluidos los tests del corpus): **801 passed / 0 failed**
+> Alcance implementado: núcleo (38 RF) y cinco extras (RF-28, 29, 30, 33 y 38). Sin implementar: RF-8, 31 y 32.
 
-El `xfail` es `test_front_client.py::test_contrato_plan_pendiente`: la API que contiene esta rama responde 500 a un plan de cadenas. El arreglo (`0b9ecf6`) ya está en `origin/develop`, pero aún no se ha traído a esta rama.
+La rama incluye el arreglo de la API (`origin/develop` fusionado), así que el test de contrato con plan pendiente pasa como test normal.
 
-**Demo local** (no es el servicio desplegado ni un navegador): API del commit `0b9ecf6` en `127.0.0.1` con SQLite y un agente falso, y el front real de esta rama sin dobles, manejado con `AppTest`. Los 15 puntos pasaron.
+**Demo local** (no es el servicio desplegado ni un navegador): API del commit `0b9ecf6` en `127.0.0.1` con SQLite y un agente falso, y el front real de esta rama sin dobles, manejado con `AppTest`. Los 15 puntos pasaron. Aparte, con un agente lento, se comprobaron el 504 del servicio y el tiempo agotado del front (2 de 2).
 
 Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_client.py`, `cfg` = `tests/test_front_config.py`, `est` = `tests/test_front_state.py`, `ais` = `tests/test_front_isolation.py`.
 
@@ -56,10 +56,10 @@ Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_c
 | RF-31 (extra) | — | No implementado: una pregunta de solo espacios o demasiado larga se envía y se muestra el 422 | ❌ |
 | RF-32 (extra) | — | No implementado | ❌ |
 | RF-33 (extra) | Automático | `est::test_thread_id_no_valido_no_llama`, `app::test_thread_id_no_valido_avisa_y_no_llama` | ✅ |
-| RF-38 (extra) | — | No implementado: tras un 504 o un tiempo agotado solo se ve el mensaje de error | ❌ |
+| RF-38 (extra) | Automático + demo local | `cli::test_504_y_tiempo_agotado_dejan_el_estado_incierto`, `cli::test_otros_fallos_no_dejan_el_estado_incierto`, `est::test_504_y_timeout_proponen_conversacion_nueva`, `app::test_aviso_claro_ante_504_y_tiempo_agotado`, `app::test_504_al_decidir_avisa_y_pide_confirmacion_para_cambiar` | ✅ |
 
 ## Criterios de finalización
-- [ ] Todos los RF con test en verde, incluido el de `auto_aprobar=false`. **Parcial**: el núcleo sí, incluido `auto_aprobar=false`; faltan los extras RF-8, 31, 32 y 38.
+- [ ] Todos los RF con test en verde, incluido el de `auto_aprobar=false`. **Parcial**: el núcleo sí, incluido `auto_aprobar=false`; faltan los extras RF-8, 31 y 32.
 - [x] El README del front indica que el tiempo de espera debe superar el del servicio.
 - [ ] Demo manual contra el servicio desplegado. **Pendiente**: solo se ha hecho la demo local descrita arriba, sin navegador, que incluye retomar un `thread_id`.
 
@@ -69,10 +69,10 @@ Archivos de test: `app` = `tests/test_front_app.py`, `cli` = `tests/test_front_c
 - El comentario escrito se conserva si la decisión falla.
 - El botón Reintentar aparece ante cualquier fallo de `/health`, también ante una respuesta ilegible.
 - Textos añadidos: "Servicio activo", "Comprobando el servicio…", "Esta conversación aún no tiene turnos cerrados." y "Decide sobre la propuesta".
-- `Result` tiene un campo `uncertain` sin uso, reservado para RF-38.
+- El aviso de estado no garantizado se mantiene hasta cambiar de conversación, aunque una petición posterior funcione.
 - Tests de contrato del cliente contra la API de la spec 006, en proceso.
 - Retomar el `thread_id` ya activo solo recarga el historial: conserva el chat y el plan pendiente.
 - Aprobar o rechazar mientras se pide confirmación la anula.
 
 ## Veredicto
-**Parcial.** El núcleo (38 RF) y RF-28, 29, 30 y 33 están implementados y en verde; tres RF (5, 9 y 15) tienen además una comprobación en navegador pendiente. Faltan los extras RF-8, 31, 32 y 38. Hay que traer `develop` a esta rama para que incluya el arreglo de la API.
+**Parcial.** El núcleo (38 RF) y RF-28, 29, 30, 33 y 38 están implementados y en verde; tres RF (5, 9 y 15) tienen además una comprobación en navegador pendiente. Faltan los extras RF-8, 31 y 32, y la demo manual contra el servicio desplegado.

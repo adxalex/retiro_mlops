@@ -15,6 +15,10 @@ INVALID_THREAD_ID_MESSAGE = (
 PENDING_CHANGE_WARNING = (
     "El plan pendiente quedará sin decidir y no se guardará en el historial."
 )
+UNCERTAIN_WARNING = (
+    "El estado de esta conversación no está garantizado: el servicio puede "
+    "seguir trabajando. Empieza una conversación nueva."
+)
 
 
 def missing_config_message(settings: Settings) -> str | None:
@@ -50,6 +54,8 @@ class Session:
     thread_error: str | None = None
     # Cambio a la espera de confirmación: (thread_id,), con None si es nueva.
     pending_change: tuple | None = None
+    # Tras un 504 o un tiempo agotado; se mantiene hasta cambiar de conversación.
+    state_uncertain: bool = False
 
     @property
     def busy(self) -> bool:
@@ -143,6 +149,7 @@ class Session:
         self.history_error = None
         self.thread_error = None
         self.pending_change = None
+        self.state_uncertain = False
         if thread_id:
             self.action = ("history",)
 
@@ -153,7 +160,7 @@ class Session:
         """Devuelve True si el turno queda cerrado."""
         result = client.ask(question, self.thread_id)
         if not result.ok:
-            self.error = result.message
+            self._fail(result)
             return False
         self._add("assistant", result.data["respuesta"])
         self.plan_pending = bool(result.data["pendiente_hitl"])
@@ -162,11 +169,15 @@ class Session:
     def _run_decision(self, client, approved: bool, comment: str) -> bool:
         result = client.approve(self.thread_id, approved, comment)
         if not result.ok:
-            self.error = result.message
+            self._fail(result)
             return False
         self._add("info", APPROVED_MESSAGE if approved else REJECTED_MESSAGE)
         self.plan_pending = False
         return True
+
+    def _fail(self, result) -> None:
+        self.error = result.message
+        self.state_uncertain = self.state_uncertain or result.uncertain
 
     def _load_history(self, client) -> None:
         result = client.history(self.thread_id)

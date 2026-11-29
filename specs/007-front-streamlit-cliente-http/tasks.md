@@ -33,7 +33,7 @@ La API de la spec 006 ya está en `develop` (`api.py`). El front no la importa; 
 
 - [ ] **T5. Extras (opcional, solo si sobra tiempo)**. Depende de: T4. (RF-8, 28, 29, 30, 31, 32, 33, 38)
       Por este orden, y cada punto completo antes de empezar el siguiente: retomar un `thread_id` y su validación (RF-28, 33) → confirmación al cambiar de conversación (RF-29, 30) → aviso de estado no garantizado tras 504 o tiempo agotado (RF-38) → validación previa de pregunta y comentario (RF-31, 32) → aviso de base de datos caída (RF-8).
-      Avance: hechos RF-28, 33, 29 y 30; pendientes RF-38, 31, 32 y 8.
+      Avance: hechos RF-28, 33, 29, 30 y 38; pendientes RF-31, 32 y 8.
       Tests primero: los de la trazabilidad del plan para esos RF.
       Hecho cuando: `python -m pytest -m "not corpus" -q` en verde y `validacion.md` actualizado.
 

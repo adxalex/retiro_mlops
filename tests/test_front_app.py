@@ -445,6 +445,63 @@ def test_confirmacion_al_cambiar_con_plan_pendiente(service, target, answer):
     assert "/approve" not in service.paths()
 
 
+# --- Estado no garantizado tras un 504 o un tiempo agotado ---
+
+
+def time_out():
+    raise httpx.ReadTimeout("sin respuesta")
+
+
+@pytest.mark.parametrize(
+    "failure, message",
+    [
+        ("504", "Tiempo de espera agotado al procesar la consulta"),
+        ("timeout", "No se pudo contactar con el servicio"),
+    ],
+)
+def test_aviso_claro_ante_504_y_tiempo_agotado(service, failure, message):
+    if failure == "504":
+        service.ask = (504, {"detail": message})
+    else:
+        service.on_ask = time_out
+    app = start()
+    previous = app.sidebar.code[0].value
+
+    ask(app)
+
+    assert message in values(app.error)
+    assert front_state.UNCERTAIN_WARNING in values(app.warning)
+
+    app.button(key="new_after_timeout").click().run()
+
+    assert app.sidebar.code[0].value != previous
+    assert front_state.UNCERTAIN_WARNING not in values(app.warning)
+    assert not has_button(app, "new_after_timeout")
+    assert len(app.error) == 0
+
+
+def test_504_al_decidir_avisa_y_pide_confirmacion_para_cambiar(service):
+    app = propose(start(), service)
+    service.approve = (504, {"detail": "Tiempo agotado"})
+
+    app.button(key="approve").click().run()
+
+    assert front_state.UNCERTAIN_WARNING in values(app.warning)
+    assert has_button(app, "approve")
+
+    app.button(key="new_after_timeout").click().run()
+
+    assert front_state.PENDING_CHANGE_WARNING in values(app.warning)
+
+
+def test_otro_error_no_muestra_el_aviso_de_estado(service):
+    service.ask = (503, {"detail": "Repositorio no disponible"})
+    app = ask(start())
+
+    assert front_state.UNCERTAIN_WARNING not in values(app.warning)
+    assert not has_button(app, "new_after_timeout")
+
+
 def test_sin_plan_pendiente_no_pide_confirmacion(service):
     app = ask(start())
     app.button(key="new_conversation").click().run()

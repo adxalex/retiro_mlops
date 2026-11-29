@@ -208,6 +208,54 @@ def test_mensajes_no_contienen_la_clave(server):
     assert KEY not in repr(result)
 
 
+# --- Estado no garantizado tras un 504 o un tiempo agotado ---
+
+
+def send_turn(client, route):
+    if route == "ask":
+        return client.ask("Hola", "hilo-1")
+    return client.approve("hilo-1", True, "")
+
+
+@pytest.mark.parametrize("route", ["ask", "approve"])
+@pytest.mark.parametrize(
+    "server",
+    [
+        Server(status=504, body={"detail": "Tiempo agotado"}),
+        Server(status=504, text="<html>gateway</html>"),
+        Server(error=httpx.ReadTimeout),
+        Server(error=httpx.WriteTimeout),
+    ],
+)
+def test_504_y_tiempo_agotado_dejan_el_estado_incierto(server, route):
+    result = send_turn(make_client(server), route)
+    assert not result.ok and result.message
+    assert result.uncertain is True
+
+
+@pytest.mark.parametrize("route", ["ask", "approve"])
+@pytest.mark.parametrize(
+    "server",
+    [
+        Server(error=httpx.ConnectError),
+        Server(error=httpx.ConnectTimeout),
+        Server(status=500, body={"detail": "Error"}),
+        Server(status=503, body={"detail": "No disponible"}),
+        Server(status=409, body={"detail": "Plan pendiente"}),
+    ],
+)
+def test_otros_fallos_no_dejan_el_estado_incierto(server, route):
+    assert send_turn(make_client(server), route).uncertain is False
+
+
+@pytest.mark.parametrize(
+    "server",
+    [Server(status=504, body={"detail": "Lento"}), Server(error=httpx.ReadTimeout)],
+)
+def test_el_historial_nunca_deja_el_estado_incierto(server):
+    assert make_client(server).history("hilo-1").uncertain is False
+
+
 # --- Contrato: el cliente frente a la API de la spec 006, en proceso ---
 
 
@@ -258,10 +306,6 @@ def test_contrato_errores_con_detail(api_client):
     assert "código" not in no_pending.message
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="API 006: AskResponse.plan es list[dict] y el agente devuelve cadenas (500)",
-)
 def test_contrato_plan_pendiente(in_memory_repo, monkeypatch):
     import config
     from api import create_app
