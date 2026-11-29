@@ -1,5 +1,7 @@
 
 from unittest.mock import Mock
+from threading import Event
+from time import monotonic, sleep
 
 
 def crear_plan_pendiente(
@@ -290,3 +292,57 @@ def test_approve_peticion_en_curso_devuelve_409(
     )
 
     assert response.status_code == 409
+
+def test_approve_timeout_devuelve_504_y_no_guarda_turno(
+    api_client,
+    fake_agent,
+    in_memory_repo,
+    monkeypatch,
+):
+    import config
+
+    monkeypatch.setattr(config, "ASK_TIMEOUT_SECONDS", 0.1)
+
+    thread_id = "hilo-timeout-approve-123"
+    crear_plan_pendiente(api_client, fake_agent, thread_id)
+
+    agente_iniciado = Event()
+    liberar_agente = Event()
+
+    def agente_bloqueado(thread_id, aprobado, comentario=""):
+        agente_iniciado.set()
+        liberar_agente.wait(timeout=3)
+
+        return {
+            "thread_id": thread_id,
+            "respuesta": "Plan aprobado",
+            "plan": [],
+            "pendiente_aprobacion": False,
+            "done": True,
+            "traza": [],
+            "error": None,
+        }
+
+    fake_agent.aprobar_plan = Mock(side_effect=agente_bloqueado)
+
+    try:
+        response = api_client.post(
+            "/approve?api_key=test-key",
+            json={
+                "thread_id": thread_id,
+                "aprobado": True,
+            },
+        )
+
+        assert response.status_code == 504
+        assert agente_iniciado.is_set()
+        assert len(in_memory_repo.turnos) == 0
+
+        # El agente continúa trabajando: el hilo sigue reservado.
+        assert thread_id in api_client.app.state.in_flight_threads
+
+        # El plan pendiente no se elimina por el timeout.
+        assert thread_id in api_client.app.state.pending_threads
+
+    finally:
+        liberar_agente.set()
