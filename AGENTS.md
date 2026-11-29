@@ -30,12 +30,13 @@ Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con
 | `src/state.py` | Estado del grafo (`EstadoGrafo`) y eventos de traza |
 | `src/tools/` | Tools con allowlist (`TOOL_REGISTRY`, validación de argumentos): `rag_ask`, `api_dominio` (AEMET con fallback local), `hora_actual`, `describir_imagen` |
 | `src/ui_agente.py` | Lógica pura de la app del agente, sin Streamlit ni grafo: sesión, validación de imagen, envío de turnos y decisiones, ocultación de secretos y datos de depuración |
-| `api.py` | [COMPLETAR] (previsto) Punto de entrada FastAPI (`uvicorn api:app`); solo llama a `procesar_turno` y `aprobar_plan` |
-| `schemas.py` | [COMPLETAR] (previsto) Modelos Pydantic del contrato HTTP |
-| `security.py` | [COMPLETAR] (previsto) Autenticación por `API_KEY` y log de peticiones sin secretos |
-| `src/db.py` | [COMPLETAR] (previsto) Conexión a PostgreSQL (`DATABASE_URL` desde `config.py`) |
-| `src/models.py` | [COMPLETAR] (previsto) Modelos SQLModel del historial de producto |
-| `Dockerfile` | [COMPLETAR] (previsto) Imagen de la API para Render |
+| `api.py` | Aplicación FastAPI mediante `create_app(repo, agent)`: rutas `/health`, `/ask`, `/approve` e historial; validación, gestión de errores, planes pendientes, reserva por hilo y timeout del agente |
+| `asgi.py` | Punto de entrada ASGI que crea la aplicación FastAPI para Uvicorn |
+| `schemas.py` | Modelos Pydantic del contrato HTTP: peticiones y respuestas de `/ask`, `/approve` e historial |
+| `security.py` | Compuerta de acceso mediante `API_KEY`, limitador de peticiones, registro de peticiones y enmascarado de secretos |
+| `src/db.py` | Conexión a PostgreSQL, normalización de `DATABASE_URL`, motor y repositorio del historial |
+| `src/models.py` | Modelos SQLModel del historial de turnos |
+| `Dockerfile` | Imagen de la API: instala dependencias, prepara ChromaDB y arranca Uvicorn con un solo worker |
 | `front/streamlit_app.py` | Front Streamlit del servicio (spec 007): estado, chat, Aprobar/Rechazar, historial y conversación nueva |
 | `front/state.py` | Lógica de la sesión del front, sin Streamlit |
 | `front/client.py` | Cliente HTTP del contrato 006; no lanza excepciones ni registra la URL con la clave |
@@ -59,7 +60,8 @@ Base actual: asistente RAG en español sobre el Parque de El Retiro (Madrid) con
 - Web: `streamlit run app.py` ⚠️ gasta API
 - Web del agente: `streamlit run app_agent.py` ⚠️ gasta API
 - CLI del agente: `python main_agent.py` ⚠️ gasta API
-- API local: `uvicorn api:app` ⚠️ gasta API (aún no existe `api.py`; previsto). Docker: `[COMPLETAR]`
+- API local: `uvicorn asgi:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log` (requiere `API_KEY`, `DATABASE_URL` y las variables necesarias para el agente; ⚠️ gasta API al realizar consultas)
+- API en Docker: `docker build -t retiro-api .` y `docker run --env-file .env -p 8000:8000 retiro-api`
 - Front del servicio: `streamlit run front/streamlit_app.py --client.toolbarMode=minimal --client.showErrorDetails=none` (requiere `FRONT_API_URL` y `FRONT_API_KEY`; preguntar ⚠️ gasta API del servicio)
 
 ## Flujo SDD de este repositorio
