@@ -318,6 +318,7 @@ def create_app(repo=None, agent=None):
                     "error": None,
                 }
 
+            # Si no hay aprobación pendiente, guardamos el turno directamente.
             await ejecutar_en_hilo(
                 repo.save,
                 thread_id=thread_id,
@@ -486,5 +487,4 @@ def create_app(repo=None, agent=None):
             )
 
         return mensajes
-
     return app

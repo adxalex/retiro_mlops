@@ -136,3 +136,29 @@ def test_app_real_registra_log_por_peticion_protegida(
     assert registros[0].path == "/threads/hilo-prueba"
     assert registros[0].status == response.status_code
     assert api_key not in caplog.text
+
+
+
+def test_app_real_registra_thread_id_del_historial_en_el_log(
+    caplog,
+    api_client,
+):
+    thread_id = "hilo-prueba-log"
+
+    with caplog.at_level(logging.INFO, logger="security"):
+        response = api_client.get(
+            f"/threads/{thread_id}/messages",
+            params={"api_key": "test-key"},
+        )
+
+    # El hilo no tiene turnos, por lo que esperamos un 404.
+    assert response.status_code == 404
+
+    registros = [
+        record
+        for record in caplog.records
+        if record.name == "security"
+    ]
+
+    assert len(registros) == 1
+    assert registros[0].thread_id == thread_id
